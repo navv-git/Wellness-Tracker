@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Wellness & Tracker</title>
+    <!-- Load Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Load Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Load Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        /* Smooth transitions for modals and tabs */
+        .fade-in {
+            animation: fadeIn 0.2s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom scrollbar for meal list */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all">
+        <span id="toast-message">Action completed</span>
+    </div>
+
+    <!-- Header & Date Selector -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <!-- App Title & Logo -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white shadow-sm">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold text-slate-800 leading-tight">Daily Wellness & Tracker</h1>
+                            <p class="text-xs text-slate-500">Calm, consistent daily logging</p>
+                        </div>
+                    </div>
+                    <!-- Mobile Goals Button -->
+                    <button onclick="openModal('goals-modal')" class="md:hidden p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" title="Goals & Settings">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Date Controls & Actions -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center bg-slate-100 p-1 rounded-xl">
+                        <button onclick="changeDate(-1)" class="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-sm transition-all">
+                            &larr; Prev
+                        </button>
+                        <input type="date" id="date-picker" onchange="onDatePickerChange()" class="bg-transparent border-none text-sm font-semibold text-slate-800 px-2 py-1 focus:outline-none cursor-pointer">
+                        <button onclick="changeDate(1)" class="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-sm transition-all">
+                            Next &rarr;
+                        </button>
+                    </div>
+                    <button onclick="goToToday()" class="px-3 py-2 rounded-xl text-sm font-medium bg-teal-50 text-teal-700 hover:bg-teal-100 transition-colors">
+                        Today
+                    </button>
+                    <button onclick="openModal('goals-modal')" class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                        Goals
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- View Switcher Tabs -->
+        <div class="flex items-center gap-2 bg-slate-200/70 p-1 rounded-xl w-fit">
+            <button id="tab-daily" onclick="switchView('daily')" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-slate-800 shadow-sm">
+                Daily View
+            </button>
+            <button id="tab-monthly" onclick="switchView('monthly')" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-800">
+                Monthly Tracker
+            </button>
+        </div>
+
+        <!-- DAILY VIEW WRAPPER -->
+        <div id="view-daily" class="space-y-6">
+        <!-- Section 1: Dashboard Overview Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Calories Card -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Calories</span>
+                        <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"></path></svg>
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="dash-calories-logged" class="text-3xl font-bold text-slate-800">0</span>
+                        <span id="dash-calories-goal" class="text-sm font-medium text-slate-400">/ 2000 kcal</span>
+                    </div>
+                    <p id="dash-calories-remaining" class="text-xs font-medium text-emerald-600 mt-1">2000 kcal remaining</p>
+                </div>
+                <div class="mt-4">
+                    <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                        <div id="dash-calories-bar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Water Intake Card -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Water Intake</span>
+                        <button onclick="toggleWaterUnitQuick()" class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors" id="dash-water-unit-btn">
+                            oz
+                        </button>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="dash-water-logged" class="text-3xl font-bold text-slate-800">0</span>
+                        <span id="dash-water-goal" class="text-sm font-medium text-slate-400">/ 64 oz</span>
+                    </div>
+                    <div class="flex gap-1.5 mt-2">
+                        <button onclick="addWater(8)" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors" id="quick-add-water-1">+8 oz</button>
+                        <button onclick="addWater(16)" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors" id="quick-add-water-2">+16 oz</button>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                        <div id="dash-water-bar" class="bg-blue-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Body Weight Card -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Body Weight</span>
+                        <span class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"></path></svg>
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="dash-weight-logged" class="text-3xl font-bold text-slate-800">--</span>
+                        <span id="dash-weight-unit" class="text-sm font-medium text-slate-400">lbs</span>
+                    </div>
+                    <p id="dash-weight-goal-text" class="text-xs font-medium text-slate-500 mt-1">Target: 150 lbs</p>
+                </div>
+                <div class="mt-4 pt-2 border-t border-slate-100">
+                    <p id="dash-weight-diff" class="text-xs font-semibold text-teal-600">Log weight to see difference</p>
+                </div>
+            </div>
+
+            <!-- Body Fat % Card -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Body Fat %</span>
+                        <span id="dash-bf-category" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">--</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="dash-bf-logged" class="text-3xl font-bold text-slate-800">--</span>
+                        <span class="text-sm font-medium text-slate-400">%</span>
+                        <span id="dash-bmi-badge" class="ml-auto text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">BMI: --</span>
+                    </div>
+                    <p id="dash-bf-goal-text" class="text-xs font-medium text-slate-500 mt-1">Target: 20%</p>
+                </div>
+                <div class="mt-4">
+                    <button onclick="openModal('bf-calc-modal')" class="w-full py-1.5 px-3 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+                        <i data-lucide="ruler" class="w-3.5 h-3.5"></i>
+                        U.S. Navy Calculator
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Daily Logs (Food, Water, Metrics) -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left & Center: Food / Calorie Log -->
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-bold text-slate-800">Food & Calorie Log</h2>
+                    <span id="selected-date-label" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600"></span>
+                </div>
+
+                <!-- Add Food Form -->
+                <form onsubmit="handleAddFood(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-5 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <div class="sm:col-span-5">
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Food / Meal Name</label>
+                        <input type="text" id="food-name" required placeholder="e.g., Oatmeal with berries" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Calories</label>
+                        <input type="number" id="food-calories" required min="1" placeholder="kcal" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Category</label>
+                        <select id="food-category" class="w-full px-2.5 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="Breakfast">Breakfast</option>
+                            <option value="Lunch">Lunch</option>
+                            <option value="Dinner">Dinner</option>
+                            <option value="Snack">Snack</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2 flex items-end">
+                        <button type="submit" class="w-full py-2 px-3 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg transition-colors shadow-sm">
+                            Add
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Logged Meals List -->
+                <div id="meal-list" class="space-y-2 max-h-72 overflow-y-auto custom-scroll pr-1 flex-1">
+                    <!-- Dynamic meal items inserted here -->
+                </div>
+            </div>
+
+            <!-- Right Column: Body Metrics & Water Controls -->
+            <div class="space-y-6">
+                <!-- Log Body Metrics -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-lg font-bold text-slate-800">Body Metrics & BF%</h2>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">Auto-Calc</span>
+                    </div>
+                    <form onsubmit="handleSaveMetrics(event)" class="space-y-3">
+                        <!-- Weight & Target Weight -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Current Weight (<span id="form-weight-unit">lbs</span>)</label>
+                                <input type="number" step="0.1" id="input-weight" oninput="updateLiveBodyFatPreview()" placeholder="e.g., 165.0" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Target Weight (<span id="form-target-weight-unit">lbs</span>)</label>
+                                <input type="number" step="0.1" id="input-target-weight" placeholder="e.g., 150.0" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            </div>
+                        </div>
+
+                        <!-- Height -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="block text-xs font-medium text-slate-500">Height</label>
+                                <select id="input-height-unit" onchange="toggleHeightInputs(); updateLiveBodyFatPreview();" class="text-[11px] font-semibold text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded border-none focus:outline-none cursor-pointer">
+                                    <option value="ftin">ft / in</option>
+                                    <option value="cm">cm</option>
+                                </select>
+                            </div>
+                            <div id="height-ftin-group" class="grid grid-cols-2 gap-2">
+                                <input type="number" id="input-height-ft" min="3" max="8" oninput="updateLiveBodyFatPreview()" placeholder="ft (e.g., 5)" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                <input type="number" step="0.1" id="input-height-in" min="0" max="11.9" oninput="updateLiveBodyFatPreview()" placeholder="in (e.g., 10)" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            </div>
+                            <div id="height-cm-group" class="hidden">
+                                <input type="number" step="0.1" id="input-height-cm" min="100" max="250" oninput="updateLiveBodyFatPreview()" placeholder="cm (e.g., 178)" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            </div>
+                        </div>
+
+                        <!-- Age & Sex -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Age (18+)</label>
+                                <input type="number" id="input-age" min="18" max="120" oninput="updateLiveBodyFatPreview()" placeholder="e.g., 28" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Sex</label>
+                                <select id="input-sex" onchange="updateLiveBodyFatPreview()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                    <option value="male">Male</option>
+                                    <option value="female">Female</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Live Deurenberg Formula Preview -->
+                        <div id="live-bf-preview" class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3 flex items-center justify-between">
+                            <div>
+                                <p class="text-[11px] font-semibold text-indigo-600 uppercase tracking-wider">Deurenberg Est.</p>
+                                <p class="text-xs text-slate-600">BMI: <span id="preview-bmi" class="font-bold text-slate-800">--</span></p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-lg font-bold text-indigo-900"><span id="preview-bf">--</span>%</p>
+                                <p id="preview-category" class="text-[11px] font-semibold text-indigo-700">--</p>
+                            </div>
+                        </div>
+
+                        <!-- Manual Override / Calculated BF% -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="block text-xs font-medium text-slate-500">Body Fat % (auto-filled)</label>
+                                <button type="button" onclick="openModal('bf-calc-modal')" class="text-xs text-indigo-600 hover:underline font-medium">Navy Tape Calc</button>
+                            </div>
+                            <input type="number" step="0.1" id="input-bf" placeholder="Auto-calculated or override" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-lg transition-colors shadow-sm">
+                            Save Metrics & Log BF%
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Water Tracker Controls -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-lg font-bold text-slate-800">Water Tracker</h2>
+                        <span id="water-unit-badge" class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700">oz</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 mb-3">
+                        <button onclick="addWater(8)" class="py-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition-colors" id="btn-w-8">+8 oz</button>
+                        <button onclick="addWater(16)" class="py-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition-colors" id="btn-w-16">+16 oz</button>
+                        <button onclick="addWater(32)" class="py-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition-colors" id="btn-w-32">+32 oz</button>
+                    </div>
+                    <div class="flex gap-2 mb-3">
+                        <input type="number" id="custom-water" placeholder="Custom" class="w-full px-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button onclick="addCustomWater()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-colors">Add</button>
+                    </div>
+                    <div class="flex gap-2 pt-2 border-t border-slate-100">
+                        <button onclick="undoWater()" class="flex-1 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">Undo Last</button>
+                        <button onclick="resetWaterDay()" class="flex-1 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors">Reset Day</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Calendar View & Trends Charts -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Monthly Calendar Grid -->
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-bold text-slate-800" id="calendar-month-year">Month Year</h2>
+                    <div class="flex gap-1">
+                        <button onclick="changeCalendarMonth(-1)" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600">&larr;</button>
+                        <button onclick="changeCalendarMonth(1)" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600">&rarr;</button>
+                    </div>
+                </div>
+                <!-- Weekday Headers -->
+                <div class="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-slate-400 mb-2">
+                    <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                </div>
+                <!-- Calendar Days Grid -->
+                <div id="calendar-grid" class="grid grid-cols-7 gap-1">
+                    <!-- Dynamic days inserted here -->
+                </div>
+                <!-- Legend -->
+                <div class="flex items-center justify-center gap-4 mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Calories</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span> Water</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-teal-500"></span> Weight</span>
+                </div>
+            </div>
+
+            <!-- Trends & Charts -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-lg font-bold text-slate-800">Progress & Trends</h2>
+                    <div class="flex items-center gap-2">
+                        <select id="trend-range" onchange="renderCharts()" class="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-1.5 rounded-lg border-none focus:outline-none cursor-pointer">
+                            <option value="7">Last 7 Days</option>
+                            <option value="30">Last 30 Days</option>
+                        </select>
+                        <button onclick="loadSampleData()" class="text-xs font-semibold bg-teal-50 text-teal-700 hover:bg-teal-100 px-2.5 py-1.5 rounded-lg transition-colors">
+                            Load Sample Data
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Chart 1: Weight & Body Fat % -->
+                <div>
+                    <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Weight & Body Fat % Over Time</h3>
+                    <div class="relative h-48 w-full">
+                        <canvas id="metricsChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Calories vs Target -->
+                <div>
+                    <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Daily Calories vs. Target Goal</h3>
+                    <div class="relative h-48 w-full">
+                        <canvas id="caloriesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+        </div> <!-- END DAILY VIEW WRAPPER -->
+
+        <!-- MONTHLY TRACKER VIEW -->
+        <div id="view-monthly" class="hidden space-y-6 fade-in">
+            <!-- Month Controls -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800" id="monthly-title">Monthly Overview</h2>
+                    <p class="text-xs text-slate-500">Aggregated calorie, water, and goal adherence statistics</p>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl">
+                    <button onclick="changeMonthlyTrackerMonth(-1)" class="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-sm transition-all">
+                        &larr; Prev Month
+                    </button>
+                    <span id="monthly-picker-label" class="px-3 text-sm font-semibold text-slate-800 min-w-[130px] text-center">Month Year</span>
+                    <button onclick="changeMonthlyTrackerMonth(1)" class="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-sm transition-all">
+                        Next Month &rarr;
+                    </button>
+                </div>
+            </div>
+
+            <!-- Monthly Summary KPIs -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Calories</span>
+                    <p id="monthly-total-cals" class="text-2xl font-bold text-slate-800 mt-1">0 kcal</p>
+                    <p id="monthly-avg-cals" class="text-xs font-medium text-emerald-600 mt-1">Avg: 0 kcal / logged day</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Days Logged</span>
+                    <p id="monthly-days-logged" class="text-2xl font-bold text-slate-800 mt-1">0 / 30</p>
+                    <p id="monthly-on-target-text" class="text-xs font-medium text-teal-600 mt-1">0 days on target</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Water</span>
+                    <p id="monthly-total-water" class="text-2xl font-bold text-slate-800 mt-1">0 oz</p>
+                    <p id="monthly-avg-water" class="text-xs font-medium text-blue-600 mt-1">Avg: 0 / logged day</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Avg Weight / BF%</span>
+                    <p id="monthly-avg-weight" class="text-2xl font-bold text-slate-800 mt-1">-- lbs</p>
+                    <p id="monthly-avg-bf" class="text-xs font-medium text-indigo-600 mt-1">Avg BF: --%</p>
+                </div>
+            </div>
+
+            <!-- Monthly Bar Chart: Daily Calories -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                <h3 class="text-sm font-bold text-slate-800 mb-3">Monthly Daily Calories vs. Target (Bar Chart)</h3>
+                <div class="relative h-64 w-full">
+                    <canvas id="monthlyBarChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Monthly Pie Charts Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                    <h3 class="text-sm font-bold text-slate-800 mb-3">Calories by Meal Category (Pie Chart)</h3>
+                    <div class="relative h-64 w-full flex items-center justify-center">
+                        <canvas id="monthlyCategoryPieChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                    <h3 class="text-sm font-bold text-slate-800 mb-3">Goal Adherence Breakdown (Pie Chart)</h3>
+                    <div class="relative h-64 w-full flex items-center justify-center">
+                        <canvas id="monthlyAdherencePieChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+            <p class="text-xs text-slate-500 max-w-2xl">
+                <strong class="text-slate-700">Note:</strong> Body fat percentages estimated via the Deurenberg adult formula (based on BMI, age, and sex) and U.S. Navy method are approximations. Consult a healthcare professional for personalized medical advice.
+            </p>
+            <button onclick="clearAllData()" class="text-xs font-medium text-rose-600 hover:underline whitespace-nowrap">
+                Clear All Saved Data
+            </button>
+        </div>
+    </footer>
+
+    <!-- MODAL: Goals & Settings -->
+    <div id="goals-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden fade-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                <h3 class="text-lg font-bold text-slate-800">Goals & Settings</h3>
+                <button onclick="closeModal('goals-modal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+            </div>
+            <form onsubmit="handleSaveGoals(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Daily Calorie Target</label>
+                        <input type="number" id="set-cal-goal" required min="500" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Daily Water Target</label>
+                        <input type="number" id="set-water-goal" required min="1" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Target Body Weight</label>
+                        <input type="number" step="0.1" id="set-weight-goal" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Target Body Fat %</label>
+                        <input type="number" step="0.1" id="set-bf-goal" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Weight Unit</label>
+                        <select id="set-weight-unit" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="lbs">Pounds (lbs)</option>
+                            <option value="kg">Kilograms (kg)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Water Unit</label>
+                        <select id="set-water-unit" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="oz">Ounces (oz)</option>
+                            <option value="ml">Milliliters (ml)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pt-3 border-t border-slate-100">
+                    <p class="text-xs font-bold text-slate-700 mb-2">Adult Profile (for Deurenberg BF% Formula)</p>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Age (18+)</label>
+                            <input type="number" id="set-age" min="18" max="120" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Sex</label>
+                            <select id="set-sex" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Height (cm)</label>
+                            <input type="number" step="0.1" id="set-height-cm" min="100" max="250" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('goals-modal')" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg">Save Settings</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: U.S. Navy Body Fat Calculator -->
+    <div id="bf-calc-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden fade-in">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                <h3 class="text-lg font-bold text-slate-800">U.S. Navy Body Fat Calculator</h3>
+                <button onclick="closeModal('bf-calc-modal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-xs text-slate-500">Enter your measurements in inches (or cm) to estimate body fat percentage using the U.S. Navy method formula.</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Formula Profile</label>
+                        <select id="calc-gender" onchange="toggleHipInput()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg">
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Measurement Unit</label>
+                        <select id="calc-unit" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg">
+                            <option value="in">Inches (in)</option>
+                            <option value="cm">Centimeters (cm)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Height</label>
+                        <input type="number" step="0.1" id="calc-height" placeholder="e.g., 70" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Neck</label>
+                        <input type="number" step="0.1" id="calc-neck" placeholder="e.g., 15" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Waist (at navel)</label>
+                        <input type="number" step="0.1" id="calc-waist" placeholder="e.g., 32" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg">
+                    </div>
+                    <div id="hip-input-group" class="hidden">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Hip (widest)</label>
+                        <input type="number" step="0.1" id="calc-hip" placeholder="e.g., 38" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg">
+                    </div>
+                </div>
+
+                <!-- Result Display -->
+                <div id="calc-result-box" class="hidden bg-indigo-50 border border-indigo-100 rounded-xl p-4 text-center">
+                    <p class="text-xs font-medium text-indigo-600">Estimated Body Fat</p>
+                    <p id="calc-result-value" class="text-3xl font-bold text-indigo-900 my-1">--%</p>
+                    <button onclick="applyCalculatedBF()" class="mt-2 px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition-colors">
+                        Use & Save for Selected Day
+                    </button>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('bf-calc-modal')" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">Close</button>
+                    <button type="button" onclick="calculateBodyFat()" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">Calculate</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           STATE MANAGEMENT & LOCAL STORAGE
+        ========================================================= */
+        const STORAGE_KEY_LOGS = 'wellness_tracker_logs_v1';
+        const STORAGE_KEY_GOALS = 'wellness_tracker_goals_v1';
+
+        const defaultGoals = {
+            calories: 2000,
+            water: 64,
+            weight: 150,
+            bodyFat: 20,
+            weightUnit: 'lbs',
+            waterUnit: 'oz',
+            // Adult profile defaults for Deurenberg BF% calculation
+            age: 28,
+            sex: 'male',
+            heightUnit: 'ftin',
+            heightCm: 177.8
+        };
+
+        let goals = { ...defaultGoals, ...(JSON.parse(localStorage.getItem(STORAGE_KEY_GOALS)) || {}) };
+        let logs = JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS)) || {};
+        // Structure of logs[dateStr]: { meals: [{id, name, calories, category}], water: number, waterHistory: [number], weight: number|null, bodyFat: number|null }
+
+        let currentDateStr = getLocalDateString(new Date());
+        let calendarViewDate = new Date();
+        let monthlyTrackerDate = new Date();
+        let activeView = 'daily';
+        let metricsChartInstance = null;
+        let caloriesChartInstance = null;
+        let monthlyBarChartInstance = null;
+        let monthlyCategoryPieInstance = null;
+        let monthlyAdherencePieInstance = null;
+        let lastCalculatedBF = null;
+
+        function getLocalDateString(dateObj) {
+            const year = dateObj.getFullYear();
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function ensureDayLog(dateStr) {
+            if (!logs[dateStr]) {
+                logs[dateStr] = {
+                    meals: [],
+                    water: 0,
+                    waterHistory: [],
+                    weight: null,
+                    bodyFat: null
+                };
+            }
+            return logs[dateStr];
+        }
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+            localStorage.setItem(STORAGE_KEY_GOALS, JSON.stringify(goals));
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2500);
+        }
+
+        /* =========================================================
+           BODY METRICS & DEURENBERG BODY FAT % CALCULATOR
+        ========================================================= */
+        function toggleHeightInputs() {
+            const unit = document.getElementById('input-height-unit').value;
+            const ftinGroup = document.getElementById('height-ftin-group');
+            const cmGroup = document.getElementById('height-cm-group');
+            if (unit === 'cm') {
+                ftinGroup.classList.add('hidden');
+                cmGroup.classList.remove('hidden');
+            } else {
+                ftinGroup.classList.remove('hidden');
+                cmGroup.classList.add('hidden');
+            }
+        }
+
+        function getHeightInCmFromForm() {
+            const unit = document.getElementById('input-height-unit').value;
+            if (unit === 'cm') {
+                const cm = parseFloat(document.getElementById('input-height-cm').value);
+                return !isNaN(cm) && cm > 0 ? cm : null;
+            } else {
+                const ft = parseFloat(document.getElementById('input-height-ft').value) || 0;
+                const inches = parseFloat(document.getElementById('input-height-in').value) || 0;
+                const totalInches = ft * 12 + inches;
+                return totalInches > 0 ? totalInches * 2.54 : null;
+            }
+        }
+
+        function getWeightInKg(weightVal, unit) {
+            if (weightVal === null || isNaN(weightVal) || weightVal <= 0) return null;
+            return unit === 'lbs' ? weightVal * 0.453592 : weightVal;
+        }
+
+        function getBodyFatCategory(bf, sex) {
+            if (bf === null || isNaN(bf)) return '--';
+            if (sex === 'male') {
+                if (bf < 6) return 'Essential';
+                if (bf < 14) return 'Athletic';
+                if (bf < 18) return 'Fitness';
+                if (bf < 25) return 'Average';
+                return 'Above Avg';
+            } else {
+                if (bf < 14) return 'Essential';
+                if (bf < 21) return 'Athletic';
+                if (bf < 25) return 'Fitness';
+                if (bf < 32) return 'Average';
+                return 'Above Avg';
+            }
+        }
+
+        function calculateDeurenbergBF(weightKg, heightCm, age, sex) {
+            if (!weightKg || !heightCm || !age || heightCm <= 0) return null;
+            const heightM = heightCm / 100;
+            const bmi = weightKg / (heightM * heightM);
+            let bf = sex === 'male'
+                ? (1.20 * bmi) + (0.23 * age) - 16.2
+                : (1.20 * bmi) + (0.23 * age) - 5.4;
+            bf = Math.max(3, Math.min(60, bf));
+            return {
+                bmi: parseFloat(bmi.toFixed(1)),
+                bodyFat: parseFloat(bf.toFixed(1)),
+                category: getBodyFatCategory(bf, sex)
+            };
+        }
+
+        function updateLiveBodyFatPreview() {
+            const weightVal = parseFloat(document.getElementById('input-weight').value);
+            const weightKg = getWeightInKg(weightVal, goals.weightUnit);
+            const heightCm = getHeightInCmFromForm();
+            const age = parseInt(document.getElementById('input-age').value, 10);
+            const sex = document.getElementById('input-sex').value;
+
+            const result = calculateDeurenbergBF(weightKg, heightCm, age, sex);
+            if (result) {
+                document.getElementById('preview-bmi').textContent = result.bmi;
+                document.getElementById('preview-bf').textContent = result.bodyFat;
+                document.getElementById('preview-category').textContent = result.category;
+                document.getElementById('input-bf').value = result.bodyFat;
+            } else {
+                document.getElementById('preview-bmi').textContent = '--';
+                document.getElementById('preview-bf').textContent = '--';
+                document.getElementById('preview-category').textContent = '--';
+            }
+        }
+
+        function handleSaveMetrics(e) {
+            e.preventDefault();
+            const weightVal = document.getElementById('input-weight').value;
+            const targetWeightVal = document.getElementById('input-target-weight').value;
+            const bfVal = document.getElementById('input-bf').value;
+            const ageVal = parseInt(document.getElementById('input-age').value, 10);
+            const sexVal = document.getElementById('input-sex').value;
+            const heightUnit = document.getElementById('input-height-unit').value;
+            const heightCm = getHeightInCmFromForm();
+
+            // Persist profile updates
+            if (targetWeightVal !== '' && !isNaN(parseFloat(targetWeightVal))) {
+                goals.weight = parseFloat(targetWeightVal);
+            }
+            if (!isNaN(ageVal) && ageVal >= 18) goals.age = ageVal;
+            goals.sex = sexVal;
+            goals.heightUnit = heightUnit;
+            if (heightCm) goals.heightCm = parseFloat(heightCm.toFixed(1));
+
+            const day = ensureDayLog(currentDateStr);
+            if (weightVal !== '') day.weight = parseFloat(weightVal);
+
+            // Auto-calculate Deurenberg BF% if weight/height/age available
+            const weightKg = getWeightInKg(day.weight, goals.weightUnit);
+            const calc = calculateDeurenbergBF(weightKg, goals.heightCm, goals.age, goals.sex);
+
+            if (bfVal !== '') {
+                day.bodyFat = parseFloat(bfVal);
+            } else if (calc) {
+                day.bodyFat = calc.bodyFat;
+            }
+
+            if (calc) {
+                day.bmi = calc.bmi;
+            }
+
+            saveState();
+            showToast(calc ? `Saved! BMI: ${calc.bmi} | BF%: ${day.bodyFat}%` : 'Body metrics saved');
+            updateUI();
+        }
+
+        function goToToday() {
+            const now = new Date();
+            currentDateStr = getLocalDateString(now);
+            calendarViewDate = new Date(now.getFullYear(), now.getMonth(), 1);
+            updateUI();
+        }
+
+        function onDatePickerChange() {
+            const val = document.getElementById('date-picker').value;
+            if (val) {
+                currentDateStr = val;
+                const [y, m] = val.split('-').map(Number);
+                calendarViewDate = new Date(y, m - 1, 1);
+                updateUI();
+            }
+        }
+
+        function selectDateFromCalendar(dateStr) {
+            currentDateStr = dateStr;
+            updateUI();
+        }
+
+        function changeCalendarMonth(offset) {
+            calendarViewDate.setMonth(calendarViewDate.getMonth() + offset);
+            renderCalendar();
+        }
+
+        function switchView(view) {
+            activeView = view;
+            const dailyEl = document.getElementById('view-daily');
+            const monthlyEl = document.getElementById('view-monthly');
+            const tabDaily = document.getElementById('tab-daily');
+            const tabMonthly = document.getElementById('tab-monthly');
+
+            if (view === 'monthly') {
+                dailyEl.classList.add('hidden');
+                monthlyEl.classList.remove('hidden');
+                tabMonthly.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-slate-800 shadow-sm';
+                tabDaily.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-800';
+                renderMonthlyTracker();
+            } else {
+                monthlyEl.classList.add('hidden');
+                dailyEl.classList.remove('hidden');
+                tabDaily.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-slate-800 shadow-sm';
+                tabMonthly.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-800';
+                renderCharts();
+            }
+        }
+
+        function changeMonthlyTrackerMonth(offset) {
+            monthlyTrackerDate.setMonth(monthlyTrackerDate.getMonth() + offset);
+            renderMonthlyTracker();
+        }
+
+        function deleteMeal(mealId) {
+            const day = ensureDayLog(currentDateStr);
+            day.meals = day.meals.filter(m => m.id !== mealId);
+            saveState();
+            showToast('Meal entry removed');
+            updateUI();
+        }
+
+        /* =========================================================
+           WATER INTAKE LOGIC
+        ========================================================= */
+        function addWater(amount) {
+            const day = ensureDayLog(currentDateStr);
+            day.water = (day.water || 0) + amount;
+            if (!day.waterHistory) day.waterHistory = [];
+            day.waterHistory.push(amount);
+            saveState();
+            showToast(`+${amount} ${goals.waterUnit} water logged`);
+            updateUI();
+        }
+
+        function addCustomWater() {
+            const input = document.getElementById('custom-water');
+            const val = parseFloat(input.value);
+            if (!isNaN(val) && val > 0) {
+                addWater(val);
+                input.value = '';
+            }
+        }
+
+        function undoWater() {
+            const day = ensureDayLog(currentDateStr);
+            if (day.waterHistory && day.waterHistory.length > 0) {
+                const last = day.waterHistory.pop();
+                day.water = Math.max(0, day.water - last);
+                saveState();
+                showToast(`Undid ${last} ${goals.waterUnit}`);
+                updateUI();
+            }
+        }
+
+        function resetWaterDay() {
+            const day = ensureDayLog(currentDateStr);
+            day.water = 0;
+            day.waterHistory = [];
+            saveState();
+            showToast('Water reset for this day');
+            updateUI();
+        }
+
+        function toggleWaterUnitQuick() {
+            if (goals.waterUnit === 'oz') {
+                goals.waterUnit = 'ml';
+                goals.water = Math.round(goals.water * 29.5735);
+            } else {
+                goals.waterUnit = 'oz';
+                goals.water = Math.round(goals.water / 29.5735);
+            }
+            saveState();
+            updateUI();
+        }
+
+        /* =========================================================
+           BODY METRICS LOGIC
+        ========================================================= */
+        function handleSaveMetrics(e) {
+            e.preventDefault();
+            const weightVal = document.getElementById('input-weight').value;
+            const bfVal = document.getElementById('input-bf').value;
+
+            const day = ensureDayLog(currentDateStr);
+            day.weight = weightVal !== '' ? parseFloat(weightVal) : day.weight;
+            day.bodyFat = bfVal !== '' ? parseFloat(bfVal) : day.bodyFat;
+
+            saveState();
+            showToast('Body metrics saved');
+            updateUI();
+        }
+
+        /* =========================================================
+           U.S. NAVY BODY FAT CALCULATOR
+        ========================================================= */
+        function toggleHipInput() {
+            const gender = document.getElementById('calc-gender').value;
+            const hipGroup = document.getElementById('hip-input-group');
+            if (gender === 'female') {
+                hipGroup.classList.remove('hidden');
+            } else {
+                hipGroup.classList.add('hidden');
+            }
+        }
+
+        function calculateBodyFat() {
+            const gender = document.getElementById('calc-gender').value;
+            const unit = document.getElementById('calc-unit').value;
+            let height = parseFloat(document.getElementById('calc-height').value);
+            let neck = parseFloat(document.getElementById('calc-neck').value);
+            let waist = parseFloat(document.getElementById('calc-waist').value);
+            let hip = parseFloat(document.getElementById('calc-hip').value);
+
+            if (isNaN(height) || isNaN(neck) || isNaN(waist) || (gender === 'female' && isNaN(hip))) {
+                showToast('Please fill in all required measurements');
+                return;
+            }
+
+            // Convert cm to inches for standard formula
+            if (unit === 'cm') {
+                height /= 2.54;
+                neck /= 2.54;
+                waist /= 2.54;
+                if (!isNaN(hip)) hip /= 2.54;
+            }
+
+            let bf = 0;
+            try {
+                if (gender === 'male') {
+                    if (waist <= neck) { showToast('Waist must be greater than neck'); return; }
+                    bf = 86.010 * Math.log10(waist - neck) - 70.041 * Math.log10(height) + 36.76;
+                } else {
+                    if (waist + hip <= neck) { showToast('Check waist, hip, and neck values'); return; }
+                    bf = 163.205 * Math.log10(waist + hip - neck) - 97.684 * Math.log10(height) - 78.387;
+                }
+            } catch (err) {
+                showToast('Invalid measurement values');
+                return;
+            }
+
+            bf = Math.max(2, Math.min(60, bf));
+            lastCalculatedBF = parseFloat(bf.toFixed(1));
+            document.getElementById('calc-result-value').textContent = `${lastCalculatedBF}%`;
+            document.getElementById('calc-result-box').classList.remove('hidden');
+        }
+
+        function applyCalculatedBF() {
+            if (lastCalculatedBF !== null) {
+                const day = ensureDayLog(currentDateStr);
+                day.bodyFat = lastCalculatedBF;
+                saveState();
+                closeModal('bf-calc-modal');
+                showToast(`Saved Body Fat: ${lastCalculatedBF}%`);
+                updateUI();
+            }
+        }
+
+        /* =========================================================
+           GOALS & SETTINGS MODAL
+        ========================================================= */
+        function openModal(id) {
+            if (id === 'goals-modal') {
+                document.getElementById('set-cal-goal').value = goals.calories;
+                document.getElementById('set-water-goal').value = goals.water;
+                document.getElementById('set-weight-goal').value = goals.weight;
+                document.getElementById('set-bf-goal').value = goals.bodyFat;
+                document.getElementById('set-weight-unit').value = goals.weightUnit;
+                document.getElementById('set-water-unit').value = goals.waterUnit;
+                document.getElementById('set-age').value = goals.age || 28;
+                document.getElementById('set-sex').value = goals.sex || 'male';
+                document.getElementById('set-height-cm').value = goals.heightCm || 177.8;
+            }
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function handleSaveGoals(e) {
+            e.preventDefault();
+            goals.calories = parseInt(document.getElementById('set-cal-goal').value, 10) || 2000;
+            goals.water = parseInt(document.getElementById('set-water-goal').value, 10) || 64;
+            goals.weight = parseFloat(document.getElementById('set-weight-goal').value) || 150;
+            goals.bodyFat = parseFloat(document.getElementById('set-bf-goal').value) || 20;
+            goals.weightUnit = document.getElementById('set-weight-unit').value;
+            goals.waterUnit = document.getElementById('set-water-unit').value;
+            goals.age = parseInt(document.getElementById('set-age').value, 10) || 28;
+            goals.sex = document.getElementById('set-sex').value;
+            goals.heightCm = parseFloat(document.getElementById('set-height-cm').value) || 177.8;
+
+            saveState();
+            closeModal('goals-modal');
+            showToast('Goals & profile updated');
+            updateUI();
+        }
+
+        /* =========================================================
+           SAMPLE DATA & RESET
+        ========================================================= */
+        function loadSampleData() {
+            const today = new Date();
+            const sampleMeals = [
+                { name: 'Greek Yogurt & Granola', calories: 320, category: 'Breakfast' },
+                { name: 'Grilled Chicken Wrap', calories: 540, category: 'Lunch' },
+                { name: 'Salmon, Rice & Veggies', calories: 680, category: 'Dinner' },
+                { name: 'Apple & Peanut Butter', calories: 220, category: 'Snack' }
+            ];
+
+            for (let i = 14; i >= 0; i--) {
+                const dt = new Date(today);
+                dt.setDate(dt.getDate() - i);
+                const dStr = getLocalDateString(dt);
+                const variance = (Math.random() - 0.5) * 300;
+                const meals = sampleMeals.map((m, idx) => ({
+                    id: `${dStr}-${idx}`,
+                    name: m.name,
+                    calories: Math.max(100, Math.round(m.calories + variance / 4)),
+                    category: m.category
+                }));
+                logs[dStr] = {
+                    meals,
+                    water: Math.round(48 + Math.random() * 24),
+                    waterHistory: [16, 16, 16],
+                    weight: parseFloat((158 - (14 - i) * 0.25 + (Math.random() - 0.5) * 0.4).toFixed(1)),
+                    bodyFat: parseFloat((22.5 - (14 - i) * 0.08 + (Math.random() - 0.5) * 0.2).toFixed(1))
+                };
+            }
+            saveState();
+            showToast('Loaded 15 days of sample data');
+            updateUI();
+        }
+
+        function clearAllData() {
+            logs = {};
+            goals = { ...defaultGoals };
+            saveState();
+            showToast('All data cleared');
+            updateUI();
+        }
+
+        /* =========================================================
+           UI RENDERING
+        ========================================================= */
+        function updateUI() {
+            document.getElementById('date-picker').value = currentDateStr;
+            document.getElementById('selected-date-label').textContent = currentDateStr;
+            const day = logs[currentDateStr] || { meals: [], water: 0, weight: null, bodyFat: null };
+
+            // 1. Calories Card
+            const totalCals = day.meals.reduce((sum, m) => sum + m.calories, 0);
+            const remainingCals = goals.calories - totalCals;
+            const calPct = Math.min(100, Math.round((totalCals / goals.calories) * 100));
+
+            document.getElementById('dash-calories-logged').textContent = totalCals.toLocaleString();
+            document.getElementById('dash-calories-goal').textContent = `/ ${goals.calories.toLocaleString()} kcal`;
+            const remEl = document.getElementById('dash-calories-remaining');
+            if (remainingCals >= 0) {
+                remEl.textContent = `${remainingCals.toLocaleString()} kcal remaining`;
+                remEl.className = 'text-xs font-medium text-emerald-600 mt-1';
+                document.getElementById('dash-calories-bar').className = 'bg-emerald-500 h-2.5 rounded-full transition-all duration-300';
+            } else {
+                remEl.textContent = `${Math.abs(remainingCals).toLocaleString()} kcal over target`;
+                remEl.className = 'text-xs font-medium text-amber-600 mt-1';
+                document.getElementById('dash-calories-bar').className = 'bg-amber-500 h-2.5 rounded-full transition-all duration-300';
+            }
+            document.getElementById('dash-calories-bar').style.width = `${calPct}%`;
+
+            // 2. Water Card & Buttons
+            const wUnit = goals.waterUnit;
+            const wLogged = day.water || 0;
+            const wPct = Math.min(100, Math.round((wLogged / goals.water) * 100));
+            document.getElementById('dash-water-unit-btn').textContent = wUnit;
+            document.getElementById('water-unit-badge').textContent = wUnit;
+            document.getElementById('dash-water-logged').textContent = wLogged;
+            document.getElementById('dash-water-goal').textContent = `/ ${goals.water} ${wUnit}`;
+            document.getElementById('dash-water-bar').style.width = `${wPct}%`;
+
+            if (wUnit === 'oz') {
+                document.getElementById('quick-add-water-1').textContent = '+8 oz';
+                document.getElementById('quick-add-water-1').setAttribute('onclick', 'addWater(8)');
+                document.getElementById('quick-add-water-2').textContent = '+16 oz';
+                document.getElementById('quick-add-water-2').setAttribute('onclick', 'addWater(16)');
+                document.getElementById('btn-w-8').textContent = '+8 oz';
+                document.getElementById('btn-w-8').setAttribute('onclick', 'addWater(8)');
+                document.getElementById('btn-w-16').textContent = '+16 oz';
+                document.getElementById('btn-w-16').setAttribute('onclick', 'addWater(16)');
+                document.getElementById('btn-w-32').textContent = '+32 oz';
+                document.getElementById('btn-w-32').setAttribute('onclick', 'addWater(32)');
+            } else {
+                document.getElementById('quick-add-water-1').textContent = '+250 ml';
+                document.getElementById('quick-add-water-1').setAttribute('onclick', 'addWater(250)');
+                document.getElementById('quick-add-water-2').textContent = '+500 ml';
+                document.getElementById('quick-add-water-2').setAttribute('onclick', 'addWater(500)');
+                document.getElementById('btn-w-8').textContent = '+250 ml';
+                document.getElementById('btn-w-8').setAttribute('onclick', 'addWater(250)');
+                document.getElementById('btn-w-16').textContent = '+500 ml';
+                document.getElementById('btn-w-16').setAttribute('onclick', 'addWater(500)');
+                document.getElementById('btn-w-32').textContent = '+1000 ml';
+                document.getElementById('btn-w-32').setAttribute('onclick', 'addWater(1000)');
+            }
+
+            // 3. Body Weight Card
+            document.getElementById('dash-weight-unit').textContent = goals.weightUnit;
+            document.getElementById('form-weight-unit').textContent = goals.weightUnit;
+            document.getElementById('form-target-weight-unit').textContent = goals.weightUnit;
+            document.getElementById('input-target-weight').value = goals.weight;
+            document.getElementById('dash-weight-goal-text').textContent = `Target: ${goals.weight} ${goals.weightUnit}`;
+            document.getElementById('input-weight').value = day.weight !== null ? day.weight : '';
+            document.getElementById('dash-weight-logged').textContent = day.weight !== null ? day.weight : '--';
+            const weightDiffEl = document.getElementById('dash-weight-diff');
+            if (day.weight !== null) {
+                const diff = parseFloat((day.weight - goals.weight).toFixed(1));
+                if (diff === 0) {
+                    weightDiffEl.textContent = 'At your target weight!';
+                } else if (diff > 0) {
+                    weightDiffEl.textContent = `${diff} ${goals.weightUnit} above target`;
+                } else {
+                    weightDiffEl.textContent = `${Math.abs(diff)} ${goals.weightUnit} below target`;
+                }
+            } else {
+                weightDiffEl.textContent = 'Log weight to see difference';
+            }
+
+            // 4. Body Fat Card & BMI / Category
+            document.getElementById('dash-bf-goal-text').textContent = `Target: ${goals.bodyFat}%`;
+            document.getElementById('input-bf').value = day.bodyFat !== null ? day.bodyFat : '';
+            document.getElementById('dash-bf-logged').textContent = day.bodyFat !== null ? day.bodyFat : '--';
+
+            const activeWeightKg = getWeightInKg(day.weight, goals.weightUnit);
+            const liveDeurenberg = calculateDeurenbergBF(activeWeightKg, goals.heightCm, goals.age, goals.sex);
+            const displayBmi = day.bmi || (liveDeurenberg ? liveDeurenberg.bmi : null);
+            const displayCategory = day.bodyFat !== null ? getBodyFatCategory(day.bodyFat, goals.sex) : '--';
+
+            document.getElementById('dash-bmi-badge').textContent = `BMI: ${displayBmi !== null ? displayBmi : '--'}`;
+            document.getElementById('dash-bf-category').textContent = displayCategory;
+
+            // Populate profile fields in daily logging panel
+            document.getElementById('input-age').value = goals.age || 28;
+            document.getElementById('input-sex').value = goals.sex || 'male';
+            document.getElementById('input-height-unit').value = goals.heightUnit || 'ftin';
+            toggleHeightInputs();
+            if (goals.heightCm) {
+                document.getElementById('input-height-cm').value = goals.heightCm;
+                const totalInches = goals.heightCm / 2.54;
+                document.getElementById('input-height-ft').value = Math.floor(totalInches / 12);
+                document.getElementById('input-height-in').value = parseFloat((totalInches % 12).toFixed(1));
+            }
+            if (liveDeurenberg) {
+                document.getElementById('preview-bmi').textContent = liveDeurenberg.bmi;
+                document.getElementById('preview-bf').textContent = liveDeurenberg.bodyFat;
+                document.getElementById('preview-category').textContent = liveDeurenberg.category;
+            } else {
+                document.getElementById('preview-bmi').textContent = '--';
+                document.getElementById('preview-bf').textContent = '--';
+                document.getElementById('preview-category').textContent = '--';
+            }
+
+            // 5. Render Meal List
+            renderMealList(day.meals);
+
+            // 6. Render Calendar & Charts
+            renderCalendar();
+            renderCharts();
+            if (activeView === 'monthly') {
+                renderMonthlyTracker();
+            }
+        }
+
+        function renderMealList(meals) {
+            const container = document.getElementById('meal-list');
+            if (!meals || meals.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-slate-400 text-sm">
+                        No meals logged for this day yet. Add one above!
+                    </div>`;
+                return;
+            }
+
+            const badgeColors = {
+                Breakfast: 'bg-amber-50 text-amber-700',
+                Lunch: 'bg-emerald-50 text-emerald-700',
+                Dinner: 'bg-indigo-50 text-indigo-700',
+                Snack: 'bg-teal-50 text-teal-700'
+            };
+
+            container.innerHTML = meals.map(m => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 hover:border-slate-200 transition-colors">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${badgeColors[m.category] || 'bg-slate-200 text-slate-700'}">
+                            ${m.category}
+                        </span>
+                        <span class="text-sm font-medium text-slate-800 truncate">${m.name}</span>
+                    </div>
+                    <div class="flex items-center gap-3 flex-shrink-0">
+                        <span class="text-sm font-bold text-slate-700">${m.calories} kcal</span>
+                        <button onclick="deleteMeal('${m.id}')" class="text-slate-400 hover:text-rose-600 transition-colors" title="Delete">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderCalendar() {
+            const year = calendarViewDate.getFullYear();
+            const month = calendarViewDate.getMonth();
+            const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            document.getElementById('calendar-month-year').textContent = `${monthNames[month]} ${year}`;
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const grid = document.getElementById('calendar-grid');
+            let html = '';
+
+            for (let i = 0; i < firstDay; i++) {
+                html += `<div class="h-11"></div>`;
+            }
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const dayLog = logs[dateStr];
+                const hasCals = dayLog && dayLog.meals && dayLog.meals.length > 0;
+                const hasWater = dayLog && dayLog.water > 0;
+                const hasWeight = dayLog && dayLog.weight !== null;
+                const isSelected = dateStr === currentDateStr;
+                const isToday = dateStr === getLocalDateString(new Date());
+
+                html += `
+                    <button onclick="selectDateFromCalendar('${dateStr}')" class="h-11 rounded-xl flex flex-col items-center justify-center relative transition-all
+                        ${isSelected ? 'bg-teal-600 text-white font-bold shadow-sm' : isToday ? 'bg-teal-50 text-teal-800 font-semibold border border-teal-200' : 'hover:bg-slate-100 text-slate-700'}">
+                        <span class="text-xs leading-none">${d}</span>
+                        <div class="flex gap-0.5 mt-1">
+                            ${hasCals ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-emerald-200' : 'bg-emerald-500'}"></span>` : ''}
+                            ${hasWater ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-blue-200' : 'bg-blue-500'}"></span>` : ''}
+                            ${hasWeight ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-teal-500'}"></span>` : ''}
+                        </div>
+                    </button>
+                `;
+            }
+            grid.innerHTML = html;
+        }
+
+        function renderCharts() {
+            const range = parseInt(document.getElementById('trend-range').value, 10);
+            const labels = [];
+            const weightData = [];
+            const bfData = [];
+            const calData = [];
+            const calGoalData = [];
+
+            const [y, m, d] = currentDateStr.split('-').map(Number);
+            const endDt = new Date(y, m - 1, d);
+
+            for (let i = range - 1; i >= 0; i--) {
+                const dt = new Date(endDt);
+                dt.setDate(dt.getDate() - i);
+                const dStr = getLocalDateString(dt);
+                const shortLabel = `${dt.getMonth() + 1}/${dt.getDate()}`;
+                labels.push(shortLabel);
+
+                const day = logs[dStr];
+                weightData.push(day && day.weight !== null ? day.weight : null);
+                bfData.push(day && day.bodyFat !== null ? day.bodyFat : null);
+                calData.push(day && day.meals ? day.meals.reduce((s, x) => s + x.calories, 0) : 0);
+                calGoalData.push(goals.calories);
+            }
+
+            // Metrics Chart
+            const mCtx = document.getElementById('metricsChart').getContext('2d');
+            if (metricsChartInstance) metricsChartInstance.destroy();
+            metricsChartInstance = new Chart(mCtx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: `Weight (${goals.weightUnit})`,
+                            data: weightData,
+                            borderColor: '#0d9488',
+                            backgroundColor: '#0d948820',
+                            tension: 0.3,
+                            spanGaps: true,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Body Fat %',
+                            data: bfData,
+                            borderColor: '#6366f1',
+                            backgroundColor: '#6366f120',
+                            tension: 0.3,
+                            spanGaps: true,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+                    scales: {
+                        y: { type: 'linear', position: 'left', grid: { color: '#f1f5f9' } },
+                        y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false } }
+                    }
+                }
+            });
+
+            // Calories Chart
+            const cCtx = document.getElementById('caloriesChart').getContext('2d');
+            if (caloriesChartInstance) caloriesChartInstance.destroy();
+            caloriesChartInstance = new Chart(cCtx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Logged Calories',
+                            data: calData,
+                            backgroundColor: '#10b981',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Target Goal',
+                            data: calGoalData,
+                            type: 'line',
+                            borderColor: '#94a3b8',
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function renderMonthlyTracker() {
+            const year = monthlyTrackerDate.getFullYear();
+            const month = monthlyTrackerDate.getMonth();
+            const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            document.getElementById('monthly-picker-label').textContent = `${monthNames[month]} ${year}`;
+            document.getElementById('monthly-title').textContent = `${monthNames[month]} ${year} Overview`;
+
+            const dayLabels = [];
+            const dailyCalories = [];
+            const dailyGoalLine = [];
+            const categoryTotals = { Breakfast: 0, Lunch: 0, Dinner: 0, Snack: 0 };
+
+            let totalCals = 0;
+            let totalWater = 0;
+            let calLoggedDays = 0;
+            let waterLoggedDays = 0;
+            let onTargetDays = 0;
+            let overTargetDays = 0;
+            let notLoggedDays = 0;
+            let weightSum = 0, weightCount = 0;
+            let bfSum = 0, bfCount = 0;
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const day = logs[dateStr];
+                dayLabels.push(d);
+                dailyGoalLine.push(goals.calories);
+
+                const dayCals = (day && day.meals) ? day.meals.reduce((s, m) => s + m.calories, 0) : 0;
+                dailyCalories.push(dayCals);
+
+                if (day && day.meals && day.meals.length > 0) {
+                    calLoggedDays++;
+                    totalCals += dayCals;
+                    day.meals.forEach(m => {
+                        if (categoryTotals[m.category] !== undefined) {
+                            categoryTotals[m.category] += m.calories;
+                        } else {
+                            categoryTotals.Snack += m.calories;
+                        }
+                    });
+                    if (dayCals <= goals.calories) onTargetDays++;
+                    else overTargetDays++;
+                } else {
+                    notLoggedDays++;
+                }
+
+                if (day && day.water > 0) {
+                    waterLoggedDays++;
+                    totalWater += day.water;
+                }
+                if (day && day.weight !== null) {
+                    weightSum += day.weight;
+                    weightCount++;
+                }
+                if (day && day.bodyFat !== null) {
+                    bfSum += day.bodyFat;
+                    bfCount++;
+                }
+            }
+
+            // Update Summary KPIs
+            const avgCals = calLoggedDays > 0 ? Math.round(totalCals / calLoggedDays) : 0;
+            const avgWater = waterLoggedDays > 0 ? Math.round(totalWater / waterLoggedDays) : 0;
+            document.getElementById('monthly-total-cals').textContent = `${totalCals.toLocaleString()} kcal`;
+            document.getElementById('monthly-avg-cals').textContent = `Avg: ${avgCals.toLocaleString()} kcal / logged day`;
+            document.getElementById('monthly-days-logged').textContent = `${calLoggedDays} / ${daysInMonth}`;
+            document.getElementById('monthly-on-target-text').textContent = `${onTargetDays} days on target`;
+            document.getElementById('monthly-total-water').textContent = `${totalWater.toLocaleString()} ${goals.waterUnit}`;
+            document.getElementById('monthly-avg-water').textContent = `Avg: ${avgWater} ${goals.waterUnit} / logged day`;
+            document.getElementById('monthly-avg-weight').textContent = weightCount > 0 ? `${(weightSum / weightCount).toFixed(1)} ${goals.weightUnit}` : `-- ${goals.weightUnit}`;
+            document.getElementById('monthly-avg-bf').textContent = bfCount > 0 ? `Avg BF: ${(bfSum / bfCount).toFixed(1)}%` : 'Avg BF: --%';
+
+            // 1. Monthly Bar Chart
+            const barCtx = document.getElementById('monthlyBarChart').getContext('2d');
+            if (monthlyBarChartInstance) monthlyBarChartInstance.destroy();
+            monthlyBarChartInstance = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: dayLabels,
+                    datasets: [
+                        {
+                            label: 'Logged Calories',
+                            data: dailyCalories,
+                            backgroundColor: dailyCalories.map(c => c === 0 ? '#e2e8f0' : (c <= goals.calories ? '#10b981' : '#f59e0b')),
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Daily Target',
+                            data: dailyGoalLine,
+                            type: 'line',
+                            borderColor: '#64748b',
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { title: { display: true, text: 'Day of Month', font: { size: 11 } }, grid: { display: false } }
+                    }
+                }
+            });
+
+            // 2. Category Pie Chart
+            const catCtx = document.getElementById('monthlyCategoryPieChart').getContext('2d');
+            if (monthlyCategoryPieInstance) monthlyCategoryPieInstance.destroy();
+            const catValues = [categoryTotals.Breakfast, categoryTotals.Lunch, categoryTotals.Dinner, categoryTotals.Snack];
+            const hasCatData = catValues.some(v => v > 0);
+            monthlyCategoryPieInstance = new Chart(catCtx, {
+                type: 'pie',
+                data: {
+                    labels: hasCatData ? ['Breakfast', 'Lunch', 'Dinner', 'Snack'] : ['No Data Logged'],
+                    datasets: [{
+                        data: hasCatData ? catValues : [1],
+                        backgroundColor: hasCatData ? ['#f59e0b', '#10b981', '#6366f1', '#14b8a6'] : ['#e2e8f0'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+                }
+            });
+
+            // 3. Goal Adherence Pie Chart
+            const adhCtx = document.getElementById('monthlyAdherencePieChart').getContext('2d');
+            if (monthlyAdherencePieInstance) monthlyAdherencePieInstance.destroy();
+            monthlyAdherencePieInstance = new Chart(adhCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['On Target', 'Over Target', 'Not Logged'],
+                    datasets: [{
+                        data: [onTargetDays, overTargetDays, notLoggedDays],
+                        backgroundColor: ['#10b981', '#f59e0b', '#cbd5e1'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+                }
+            });
+        }
+
+        // Initialize app on load
+        window.onload = function () {
+            if (window.lucide) lucide.createIcons();
+            updateUI();
+        };
+    </script>
+</body>
+</html>
